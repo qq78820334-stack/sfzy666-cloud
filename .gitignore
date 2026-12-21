@@ -1,0 +1,12 @@
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 本机运行记录与本机路径
+run.log
+state.json
+cloud-state.json
+
+# 本机下载的原始资源
+files/
+audio/
