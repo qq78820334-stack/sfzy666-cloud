@@ -1,0 +1,32 @@
+{
+  "status": "success",
+  "latest_video_id": "GJ-YRakAZOo",
+  "video_title": "12月21日免费节点更新 | 方便快捷获取 | V2rayng、Karing节点Clash苹果ios安卓手机科学上网翻墙8K视频4K，超机场VPN，Vless小火箭、winXray",
+  "video_url": "https://www.youtube.com/watch?v=GJ-YRakAZOo",
+  "published": "2026-12-21T00:30:07+00:00",
+  "password": "5566",
+  "v2ray_subscription_url": "https://drive.google.com/uc?export=download&id=1ozAX2uhwd7G80SKdtti_3L54-8QypzbJ",
+  "resources": [
+    {
+      "name": "V2ray-Karing",
+      "file_id": "1ozAX2uhwd7G80SKdtti_3L54-8QypzbJ",
+      "drive_url": "https://drive.google.com/uc?export=download&id=1ozAX2uhwd7G80SKdtti_3L54-8QypzbJ",
+      "preview_url": "https://drive.google.com/file/d/1ozAX2uhwd7G80SKdtti_3L54-8QypzbJ/view?usp=drive_link"
+    },
+    {
+      "name": "Clash-Verge",
+      "file_id": "1ulW8F3Qp7NZzOrSi8K9u_8UfOO-YpbKp",
+      "drive_url": "https://drive.google.com/uc?export=download&id=1ulW8F3Qp7NZzOrSi8K9u_8UfOO-YpbKp",
+      "preview_url": "https://drive.google.com/file/d/1ulW8F3Qp7NZzOrSi8K9u_8UfOO-YpbKp/view?usp=drive_link"
+    },
+    {
+      "name": "Shadowrocket",
+      "file_id": "1wnQaOAdEI64ZLbY0hMNn3xfsNF2ZRq-m",
+      "drive_url": "https://drive.google.com/uc?export=download&id=1wnQaOAdEI64ZLbY0hMNn3xfsNF2ZRq-m",
+      "preview_url": "https://drive.google.com/file/d/1wnQaOAdEI64ZLbY0hMNn3xfsNF2ZRq-m/view?usp=drive_link"
+    }
+  ],
+  "updated_at": "2026-12-21T12:27:36",
+  "source": "github-actions",
+  "error": ""
+}
