@@ -22,11 +22,14 @@ SITE_URL = "https://sfzy.toolspile.com/"
 API_URL = "https://sfzyapi.toolspile.com"
 INSTANCES = [
     "https://yt.chocolatemoo53.com",
-    "https://inv.nadeko.net",
     "https://invidious.nerdvpn.de",
+    "https://inv.nadeko.net",
     "https://invidious.tiekoetter.com",
+    "https://invidious.f5.si",
+    "https://invidious.materialio.us",
     "https://yewtu.be",
 ]
+INSTANCE_TIMEOUT = 12
 RESOURCE_NAMES = ["V2ray-Karing", "Clash-Verge", "Shadowrocket"]
 TAIL_SECONDS = 35
 TIMEOUT = 30
@@ -34,10 +37,10 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 
 
-def http_get(url: str, headers: dict[str, str] | None = None) -> tuple[int, bytes]:
+def http_get(url: str, headers: dict[str, str] | None = None, timeout: int | None = None) -> tuple[int, bytes]:
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*", **(headers or {})})
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+        with urllib.request.urlopen(req, timeout=timeout or TIMEOUT) as resp:
             return resp.status, resp.read()
     except urllib.error.HTTPError as e:
         return e.code, e.read()
@@ -109,7 +112,7 @@ def caption_segments(video_id: str) -> list[dict[str, float | str]]:
     for round_no in range(2):
         for instance in INSTANCES:
             try:
-                status, meta_raw = http_get(f"{instance}/api/v1/videos/{video_id}")
+                status, meta_raw = http_get(f"{instance}/api/v1/videos/{video_id}", timeout=INSTANCE_TIMEOUT)
                 if status != 200:
                     raise RuntimeError(f"HTTP {status}")
                 meta = json.loads(meta_raw.decode("utf-8"))
@@ -117,7 +120,7 @@ def caption_segments(video_id: str) -> list[dict[str, float | str]]:
                 if not captions:
                     raise RuntimeError("无字幕轨道")
                 caption_url = captions[0].get("url", "")
-                status, raw = http_get(instance.rstrip("/") + caption_url, {"Accept": "text/vtt,*/*"})
+                status, raw = http_get(instance.rstrip("/") + caption_url, {"Accept": "text/vtt,*/*"}, timeout=INSTANCE_TIMEOUT)
                 if status != 200:
                     raise RuntimeError(f"字幕 HTTP {status}")
                 segments = parse_vtt(raw.decode("utf-8", errors="replace"))
@@ -172,21 +175,40 @@ def main() -> int:
         return 0
 
     manual_pwd = os.environ.get("SFZY_PWD", "").strip()
-    segments = caption_segments(video["id"])
-    candidates = [manual_pwd] if manual_pwd else extract_passwords(segments)
-    if not candidates:
-        raise RuntimeError("未提取到候选口令；可配置 Secret SFZY_PWD 兜底")
 
-    data, used_pwd, last_error = "", "", ""
+    # Secret is only one of the candidates now: captions keep working when the
+    # password rotates daily and the secret goes stale.
+    candidates: list[str] = []
+    caption_error = ""
+    try:
+        candidates.extend(extract_passwords(caption_segments(video["id"])))
+    except Exception as e:
+        caption_error = str(e)
+    if manual_pwd:
+        candidates.insert(0, manual_pwd)
+
+    deduped: list[str] = []
+    for pwd in candidates:
+        if pwd not in deduped:
+            deduped.append(pwd)
+    candidates = deduped
+    if not candidates:
+        raise RuntimeError(
+            f"未提取到候选口令；字幕错误: {caption_error or '无'}；可配置 Secret SFZY_PWD 兜底"
+        )
+
+    data, used_pwd, errors = "", "", []
     for pwd in candidates:
         try:
             data = unlock(pwd)
             used_pwd = pwd
             break
         except Exception as e:
-            last_error = str(e)
+            errors.append(f"{pwd} -> {e}")
     if not data:
-        raise RuntimeError(f"所有候选口令失败: {last_error}")
+        raise RuntimeError(
+            "所有候选口令失败: " + " | ".join(errors) + f"（字幕错误: {caption_error or '无'}）"
+        )
 
     ids = [x.strip() for x in data.split("|") if x.strip()]
     resources = []
@@ -224,5 +246,8 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except Exception as e:
-        print(f"cloud fetch failed: {e}", file=sys.stderr)
+        msg = f"cloud fetch failed: {e}"
+        # ::error:: surfaces the reason in the Actions annotation, readable without logs.
+        print(f"::error::{msg}")
+        print(msg, file=sys.stderr)
         sys.exit(1)
